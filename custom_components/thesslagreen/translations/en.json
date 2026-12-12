@@ -1,0 +1,282 @@
+{
+    "config": {
+        "abort": {
+            "already_configured": "Device is already configured"
+        },
+        "error": {
+            "cannot_connect": "Failed to connect",
+            "unknown": "Unexpected error"
+        },
+        "step": {
+            "user": {
+                "title": "Choose the unit",
+                "menu_options": {
+                    "airpack4": "AirPack4 heat recovery ventilation unit",
+                    "particle": "Particle+ air purifier"
+                }
+            },
+            "airpack4": {
+                "title": "AirPack4",
+                "data": {
+                    "device_id": "Modbus device ID",
+                    "host": "Host",
+                    "port": "Port"
+                },
+                "data_description": {
+                    "device_id": "The Modbus address of the unit's Air-B port (10 by default).",
+                    "host": "The hostname or IP address of the Modbus TCP gateway on the unit's RS485 bus.",
+                    "port": "The Modbus TCP port of the gateway."
+                }
+            },
+            "particle": {
+                "title": "Particle+",
+                "data": {
+                    "device_id": "Modbus device ID",
+                    "host": "Host",
+                    "port": "Port"
+                },
+                "data_description": {
+                    "device_id": "The Modbus address of the unit's Air-B port (30 by default).",
+                    "host": "The hostname or IP address of the Modbus TCP gateway on the unit's RS485 bus.",
+                    "port": "The Modbus TCP port of the gateway."
+                }
+            }
+        }
+    },
+    "exceptions": {
+        "update_failed": {
+            "message": "Error communicating with {host}: {error}"
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "warning": {
+                "name": "Warning"
+            },
+            "error": {
+                "name": "Error"
+            },
+            "bypass_damper": {
+                "name": "Bypass damper"
+            },
+            "fans": {
+                "name": "Fans"
+            },
+            "constant_flow": {
+                "name": "Constant Flow"
+            },
+            "heating_cable": {
+                "name": "Heating cable"
+            },
+            "gwc": {
+                "name": "Ground heat exchanger"
+            },
+            "hood": {
+                "name": "Hood damper"
+            },
+            "filtration_paused": {
+                "name": "Filtration paused"
+            },
+            "enable_signal": {
+                "name": "External enable signal"
+            }
+        },
+        "sensor": {
+            "outside_temperature": {
+                "name": "Outside temperature"
+            },
+            "supply_temperature": {
+                "name": "Supply temperature"
+            },
+            "exhaust_temperature": {
+                "name": "Extract temperature"
+            },
+            "fpx_temperature": {
+                "name": "Temperature after pre-heater"
+            },
+            "duct_supply_temperature": {
+                "name": "Temperature after duct heater"
+            },
+            "gwc_temperature": {
+                "name": "Ground heat exchanger temperature"
+            },
+            "ambient_temperature": {
+                "name": "Unit room temperature"
+            },
+            "heat_recovery_efficiency": {
+                "name": "Heat recovery efficiency"
+            },
+            "supply_air_flow": {
+                "name": "Supply airflow"
+            },
+            "exhaust_air_flow": {
+                "name": "Exhaust airflow"
+            },
+            "supply_flowrate": {
+                "name": "Supply airflow (Constant Flow)"
+            },
+            "exhaust_flowrate": {
+                "name": "Exhaust airflow (Constant Flow)"
+            },
+            "supply_percentage": {
+                "name": "Supply intensity"
+            },
+            "exhaust_percentage": {
+                "name": "Exhaust intensity"
+            },
+            "airflow_rate_manual": {
+                "name": "Manual mode intensity"
+            },
+            "airflow_rate_temporary": {
+                "name": "Temporary mode intensity"
+            },
+            "mode": {
+                "name": "Mode",
+                "state": {
+                    "auto": "Automatic",
+                    "manual": "Manual",
+                    "temporary": "Temporary"
+                }
+            },
+            "season": {
+                "name": "Season",
+                "state": {
+                    "summer": "Summer",
+                    "winter": "Winter"
+                }
+            },
+            "special_mode": {
+                "name": "Special function",
+                "state": {
+                    "none": "None",
+                    "hood": "Hood",
+                    "fireplace": "Fireplace",
+                    "airing_doorbell_switch": "Airing (push button)",
+                    "airing_on_off_switch": "Airing (on/off switch)",
+                    "hygrostat": "Hygrostat",
+                    "air_quality": "Air quality sensor",
+                    "airing_manual": "Airing (manual)",
+                    "airing_auto_schedule": "Airing (automatic mode schedule)",
+                    "airing_manual_schedule": "Airing (manual mode schedule)",
+                    "open_windows": "Open windows",
+                    "empty_house": "Empty house"
+                }
+            },
+            "bypass": {
+                "name": "Bypass",
+                "state": {
+                    "inactive": "Inactive",
+                    "free_heating": "Free heating",
+                    "free_cooling": "Free cooling"
+                }
+            },
+            "antifreeze_stage": {
+                "name": "Anti-freeze stage",
+                "state": {
+                    "off": "Off",
+                    "fpx1": "FPX stage 1",
+                    "fpx2": "FPX stage 2"
+                }
+            },
+            "supply_filter_wear": {
+                "name": "Supply filter wear"
+            },
+            "exhaust_filter_wear": {
+                "name": "Exhaust filter wear"
+            },
+            "supply_filter_date": {
+                "name": "Supply filter replacement date"
+            },
+            "exhaust_filter_date": {
+                "name": "Exhaust filter replacement date"
+            },
+            "pm_outdoor_pm25": {
+                "name": "Outdoor PM2.5"
+            },
+            "pm_outdoor_pm10": {
+                "name": "Outdoor PM10"
+            },
+            "pm_indoor_pm25": {
+                "name": "Indoor PM2.5"
+            },
+            "pm_indoor_pm10": {
+                "name": "Indoor PM10"
+            },
+            "pm_setpoint_pm25": {
+                "name": "PM2.5 set point"
+            },
+            "pm_setpoint_pm10": {
+                "name": "PM10 set point"
+            },
+            "fan": {
+                "name": "Fan"
+            },
+            "fan_manual": {
+                "name": "Manual mode fan"
+            },
+            "particle_mode": {
+                "name": "Mode",
+                "state": {
+                    "manual": "Manual",
+                    "auto": "Automatic"
+                }
+            },
+            "regulation": {
+                "name": "Set point type",
+                "state": {
+                    "absolute": "Absolute",
+                    "relative": "Relative"
+                }
+            },
+            "prefilter_pressure_drop": {
+                "name": "Pre-filter pressure drop"
+            },
+            "hepa_pressure_drop": {
+                "name": "HEPA filter pressure drop"
+            },
+            "prefilter_wear": {
+                "name": "Pre-filter wear"
+            },
+            "hepa_wear": {
+                "name": "HEPA filter wear"
+            },
+            "message": {
+                "name": "Filter message",
+                "state": {
+                    "new_prefilter": "New pre-filter detected",
+                    "new_hepa": "New HEPA filter detected",
+                    "prefilter_replacement_soon": "Pre-filter replacement approaching",
+                    "replace_prefilter": "Replace the pre-filter",
+                    "hepa_replacement_soon": "HEPA filter replacement approaching",
+                    "replace_hepa": "Replace the HEPA filter",
+                    "prefilter_resistance_high": "Pre-filter resistance higher than original",
+                    "prefilter_missing": "Pre-filter missing",
+                    "hepa_resistance_high": "HEPA filter resistance higher than original",
+                    "hepa_missing": "HEPA filter missing",
+                    "prefilter_30_days": "Pre-filter: 30 days left",
+                    "prefilter_service_time_elapsed": "Pre-filter service time elapsed",
+                    "hepa_30_days": "HEPA filter: 30 days left",
+                    "hepa_service_time_elapsed": "HEPA filter service time elapsed",
+                    "filter_calibration": "Filter calibration in progress",
+                    "filter_check": "Filter check in progress",
+                    "filter_calibration_check_alarms": "Filter calibration: check alarms",
+                    "filter_check_check_alarms": "Filter check: check alarms",
+                    "filter_calibration_airflow_error": "Filter calibration: airflow error",
+                    "filter_check_airflow_error": "Filter check: airflow error",
+                    "filter_check_finished": "Filter check finished",
+                    "filter_calibration_finished": "Filter calibration finished",
+                    "filter_check_cannot_start": "Filter check cannot start: check alarms",
+                    "fan_error": "Fan error",
+                    "prefilter_under_30_days": "Pre-filter: under 30 days left",
+                    "hepa_under_30_days": "HEPA filter: under 30 days left",
+                    "filters_30_days": "Filters: 30 days left",
+                    "filters_service_time_elapsed": "Filters service time elapsed",
+                    "replace_filters": "Replace the filters",
+                    "filters_under_30_days": "Filters: under 30 days left",
+                    "insert_correct_prefilter": "Insert a correct pre-filter",
+                    "insert_correct_hepa": "Insert a correct HEPA filter"
+                }
+            }
+        }
+    }
+}

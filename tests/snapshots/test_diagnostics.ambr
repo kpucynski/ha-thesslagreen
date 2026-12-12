@@ -1,0 +1,91 @@
+# serializer version: 1
+# name: test_entry_diagnostics[airpack_entry]
+  dict({
+    'identity': dict({
+      'firmware': '4.85.16',
+      'serial_number': '420d 411c 0000',
+    }),
+    'model': 'airpack4',
+    'status': dict({
+      'airflow_rate_manual': 39,
+      'airflow_rate_temporary': 10,
+      'ambient_temperature': 13.2,
+      'antifreeze_stage': 1,
+      'bypass': 0,
+      'bypass_damper': False,
+      'constant_flow_active': True,
+      'duct_supply_temperature': 0.0,
+      'errors': list([
+      ]),
+      'exhaust_air_flow': None,
+      'exhaust_filter_date': dict({
+        '__type': "<class 'datetime.date'>",
+        'isoformat': '2027-07-24',
+      }),
+      'exhaust_filter_wear': 76,
+      'exhaust_flowrate': 153,
+      'exhaust_percentage': 48,
+      'exhaust_temperature': 18.3,
+      'fans_powered': True,
+      'fpx_temperature': 3.2,
+      'gwc_relay': False,
+      'gwc_temperature': 0.0,
+      'has_error': False,
+      'has_warning': True,
+      'heating_cable': False,
+      'hood_output': False,
+      'info_output': True,
+      'is_on': True,
+      'mode': 1,
+      'outside_temperature': 2.8,
+      'season': 1,
+      'special_mode': 0,
+      'stop_code': 0,
+      'supply_air_flow': 160,
+      'supply_filter_date': dict({
+        '__type': "<class 'datetime.date'>",
+        'isoformat': '2027-07-24',
+      }),
+      'supply_filter_wear': 68,
+      'supply_flowrate': 153,
+      'supply_percentage': 48,
+      'supply_temperature': 14.1,
+      'warnings': list([
+        'F146',
+      ]),
+      'work_permit': False,
+    }),
+  })
+# ---
+# name: test_entry_diagnostics[particle_entry]
+  dict({
+    'identity': dict({
+      'firmware': '3.4.4',
+      'serial_number': 'dc34 411c 0000',
+    }),
+    'model': 'particle',
+    'status': dict({
+      'alarms': list([
+      ]),
+      'enable_signal': True,
+      'fan_auto': 1,
+      'fan_manual': 100,
+      'filtration_blocked': False,
+      'has_error': False,
+      'has_warning': False,
+      'hepa_pressure_drop': 13,
+      'hepa_wear': 69,
+      'is_on': True,
+      'message': None,
+      'message_code': 0,
+      'mode': 1,
+      'pm_indoor': 7,
+      'pm_kind': 1,
+      'pm_outdoor': 6,
+      'pm_setpoint': 5,
+      'prefilter_pressure_drop': 5,
+      'prefilter_wear': 69,
+      'regulation': 0,
+    }),
+  })
+# ---
