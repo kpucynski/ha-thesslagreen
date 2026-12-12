@@ -20,10 +20,12 @@ Every coffee helps cover the time spent reading Modbus tables, testing on real u
 
 - Outside, supply, extract, after pre-heater and unit room temperatures; duct heater and ground heat exchanger temperatures (disabled by default, for units with that hardware).
 - Supply and exhaust airflow (m³/h) and intensity (%), and heat recovery efficiency calculated from the temperatures (unknown while the bypass is open).
-- Operating mode (automatic, manual, temporary), season, special function (hood, fireplace, airing, open windows, empty house and others), bypass state and anti-freeze stage.
+- Heat recovery power (kW): the heat the exchanger adds to the supply air, calculated as 0.000335 × supply airflow (m³/h) × (supply temperature − exchanger inlet temperature). The inlet is the temperature after the pre-heater when the unit has that sensor, otherwise the outside temperature. Negative in summer, when the exchanger cools the supply air; unknown while the bypass is open. Feed it to a utility meter or an integration helper for energy (kWh).
+- Operating mode (automatic, manual, temporary), season, special function (hood, fireplace, airing, open windows, empty house and others), bypass state, anti-freeze stage and filter type.
 - Supply and exhaust filter wear and replacement dates.
-- Power, warning and error binary sensors; the warning and error sensors list the active alarm codes (for example `F146`, `S13`) as attributes.
-- Bypass damper and fans binary sensors; heating cable, ground heat exchanger, hood damper and Constant Flow (disabled by default).
+- Power, warning and error binary sensors; the warning and error sensors list the active alarm codes (for example `F146`, `S13`, `E250`) as attributes.
+- Bypass damper, fans and anti-freeze system binary sensors; heating cable, ground heat exchanger, hood damper and Constant Flow (disabled by default).
+- Disabled by default, for diagnostics or units with the hardware: fan control voltages (0–10 V) and heater and cooler control voltages, minimum and maximum intensity, COMFORT mode and its temperature, ground heat exchanger mode and regeneration, post-heater, and the water removal procedure.
 
 **Particle+** (one device per unit):
 
@@ -74,10 +76,14 @@ Add each unit separately. Several units on one gateway are fine.
 - Particle+ PM values refresh every 10 seconds in automatic mode and every 30 minutes in manual mode or when the unit is off (a property of the unit).
 - The AirPack4 manual prints alarms E196, E197 and E198 at the same register, so they are reported together as `E196-E198`.
 - Alarm code registers are read only while a warning or error is active, to keep the bus load low.
+- Heat recovery power is an estimate: it assumes air at about 20 °C (1.2 kg/m³, 1.005 kJ/(kg·K)) and ignores humidity, so it does not count heat recovered from condensation.
+- Disabled sensors are still read on every poll; disabling them does not lower the bus load.
 
 ## Protocol
 
-Based on the Thessla Green Modbus RTU register tables `MODBUS_USER_AirPack_4_08.2022.01` and `MODBUS_USER_Particle+_12.2020.02`. Both units accept at most 16 registers per request; the integration reads only documented, contiguous register blocks (about 14 requests per AirPack4 poll and 12 per Particle+ poll).
+Based on the Thessla Green Modbus RTU register tables `MODBUS_USER_AirPack_4_08.2022.01` and `MODBUS_USER_Particle+_12.2020.02`. Both units accept at most 16 registers per request; the integration reads only documented, contiguous register blocks (about 22 requests per AirPack4 poll and 12 per Particle+ poll).
+
+A few AirPack4 registers are not in the 08.2022 table. They come from the newer AirPack Home register table used by the [arypien/ha_thesslagreen_airpack_usb](https://github.com/arypien/ha_thesslagreen_airpack_usb) and [aLAN-LDZ/ThesslaGreen_HA](https://github.com/aLAN-LDZ/ThesslaGreen_HA) integrations, and were checked on firmware 4.85.16: alarms `E250` (8442, filter replacement due by time) and `E252` (8444, filter replacement due by pressure switch), the water removal procedure (input 298) and the filter type (holding 8191). The heat recovery power formula follows aLAN-LDZ. The AirPack4 rejects a read that crosses holding 8191/8192, so the integration splits reads there.
 
 ## Removal
 

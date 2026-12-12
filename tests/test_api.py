@@ -9,6 +9,9 @@ import pytest
 from custom_components.thesslagreen.api import (
     AirPack,
     AirPackBypass,
+    AirPackComfort,
+    AirPackFilterType,
+    AirPackGwc,
     AirPackMode,
     AirPackSpecialMode,
     Particle,
@@ -25,12 +28,14 @@ AIRPACK_INPUT = {
     0: 4, 1: 85, 2: 2, 3: 1, 4: 16,
     16: 28, 17: 141, 18: 183, 19: 32, 20: 0, 21: 0, 22: 132,
     24: 0x42, 25: 0x0D, 26: 0x41, 27: 0x1C, 28: 0, 29: 0,
-    271: 1, 272: 48, 273: 48, 274: 153, 275: 153,
+    271: 1, 272: 48, 273: 48, 274: 153, 275: 153, 276: 10, 277: 100, 298: 0,
 }  # fmt: skip
+# 1280-1283, 4192, 4263, 4271, 4305, 4704, 8190 and 8191 as read on 2026-12-12; 8442 (E250) set.
 AIRPACK_HOLDING = {
-    256: 160, 257: 0xFFFF, 4198: 1, 4208: 1, 4209: 1, 4210: 39, 4211: 10, 4224: 0,
-    4330: 0, 4384: 0, 4387: 1, 4482: 68, 4483: 76, 4660: 0x36F8, 4662: 0x36F8,
-    8192: 1, 8193: 1, 8338: 1, 8205: 1,
+    256: 160, 257: 0xFFFF, 1280: 2111, 1281: 2414, 1282: 0, 1283: 0, 4192: 1, 4198: 1,
+    4208: 1, 4209: 1, 4210: 39, 4211: 10, 4224: 0, 4263: 0, 4271: 0, 4305: 0, 4330: 0,
+    4384: 0, 4387: 1, 4482: 68, 4483: 76, 4660: 0x36F8, 4662: 0x36F8, 4704: 0,
+    8190: 36, 8191: 4, 8192: 1, 8193: 1, 8338: 1, 8205: 1, 8442: 1,
 }  # fmt: skip
 AIRPACK_COILS = {9: 0, 10: 1, 11: 1, 12: 0, 13: 0, 14: 0, 15: 0}
 PARTICLE_HOLDING = {
@@ -58,6 +63,7 @@ def _fake_modbus(
     def reader(function: str, registers: dict[int, int]):
         async def read(address, *, count, device_id):
             assert count <= 16
+            assert not address < 8192 < address + count
             modbus.requests.append((function, address, count))
             return _response(
                 registers=[registers.get(a, 0) for a in range(address, address + count)]
@@ -111,6 +117,7 @@ def test_runs() -> None:
     """Test grouping addresses into reads of at most 16 registers."""
     assert _runs([5, 1, 2, 3, 7]) == [(1, 3), (5, 1), (7, 1)]
     assert _runs(range(20)) == [(0, 16), (16, 4)]
+    assert _runs([8190, 8191, 8192, 8193]) == [(8190, 2), (8192, 2)]
 
 
 async def test_airpack_identity(airpack: AirPack) -> None:
@@ -135,9 +142,19 @@ async def test_airpack_status(airpack: AirPack) -> None:
     assert status.is_on
     assert status.supply_filter_date == dt.date(2027, 7, 24)
     assert status.fans_powered and not status.bypass_damper
-    assert status.warnings == ["F146"]
+    assert status.warnings == ["F146", "E250"]
     assert status.errors == ["S13"]
     assert status.heat_recovery_efficiency == 72.2
+    assert status.heat_recovery_power == 0.584
+    assert (status.min_percentage, status.max_percentage) == (10, 100)
+    assert status.antifreeze_active and not status.post_heater
+    assert not status.water_removal_active and not status.gwc_regeneration
+    assert status.gwc_mode is AirPackGwc.INACTIVE
+    assert status.comfort is AirPackComfort.INACTIVE
+    assert status.comfort_temperature == 18.0
+    assert status.filter_type is AirPackFilterType.CLEANPAD_PURE
+    assert (status.dac_supply, status.dac_exhaust) == (5.16, 5.89)
+    assert status.dac_heater == 0.0
 
 
 async def test_airpack_alarm_registers_only_with_flags(airpack: AirPack) -> None:
@@ -151,17 +168,32 @@ async def test_airpack_alarm_registers_only_with_flags(airpack: AirPack) -> None
     )
     status = await airpack.async_get_status()
     assert status.warnings == [] and status.errors == []
-    assert len(airpack._client.requests) == 14
-    assert with_flags == 14 + 14
+    assert len(airpack._client.requests) == 22
+    assert with_flags == 22 + 13
 
 
-async def test_heat_recovery_efficiency_bypass(airpack: AirPack) -> None:
-    """Test that efficiency is not reported while the bypass is active."""
+async def test_heat_recovery_bypass(airpack: AirPack) -> None:
+    """Test that efficiency and power are not reported while the bypass is active."""
     airpack._client = _fake_modbus(
         AIRPACK_INPUT, {**AIRPACK_HOLDING, 4330: 2}, AIRPACK_COILS
     )
     status = await airpack.async_get_status()
     assert status.heat_recovery_efficiency is None
+    assert status.heat_recovery_power is None
+
+
+async def test_heat_recovery_power_without_cf(airpack: AirPack) -> None:
+    """Test that power falls back to the Constant Flow airflow and needs a flow."""
+    airpack._client = _fake_modbus(
+        AIRPACK_INPUT, {**AIRPACK_HOLDING, 256: 0xFFFF}, AIRPACK_COILS
+    )
+    status = await airpack.async_get_status()
+    assert status.heat_recovery_power == round(0.000335 * 153 * (14.1 - 3.2), 3)
+    airpack._client = _fake_modbus(
+        {**AIRPACK_INPUT, 274: 0}, {**AIRPACK_HOLDING, 256: 0xFFFF}, AIRPACK_COILS
+    )
+    status = await airpack.async_get_status()
+    assert status.heat_recovery_power is None
 
 
 async def test_particle_identity(particle: Particle) -> None:

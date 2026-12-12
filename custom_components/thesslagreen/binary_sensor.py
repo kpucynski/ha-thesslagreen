@@ -93,6 +93,35 @@ AIRPACK_BINARY_SENSORS: tuple[ThesslaGreenBinarySensorDescription, ...] = (
         entity_registry_enabled_default=False,
         is_on_fn=lambda data: data.hood_output,
     ),
+    ThesslaGreenBinarySensorDescription(
+        key="antifreeze",
+        translation_key="antifreeze",
+        device_class=BinarySensorDeviceClass.RUNNING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        is_on_fn=lambda data: data.antifreeze_active,
+    ),
+    ThesslaGreenBinarySensorDescription(
+        key="post_heater",
+        translation_key="post_heater",
+        device_class=BinarySensorDeviceClass.HEAT,
+        entity_registry_enabled_default=False,
+        is_on_fn=lambda data: data.post_heater,
+    ),
+    ThesslaGreenBinarySensorDescription(
+        key="gwc_regeneration",
+        translation_key="gwc_regeneration",
+        device_class=BinarySensorDeviceClass.RUNNING,
+        entity_registry_enabled_default=False,
+        is_on_fn=lambda data: data.gwc_regeneration,
+    ),
+    ThesslaGreenBinarySensorDescription(
+        key="water_removal",
+        translation_key="water_removal",
+        device_class=BinarySensorDeviceClass.RUNNING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        is_on_fn=lambda data: data.water_removal_active,
+    ),
 )
 
 PARTICLE_BINARY_SENSORS: tuple[ThesslaGreenBinarySensorDescription, ...] = (

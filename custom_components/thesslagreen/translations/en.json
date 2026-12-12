@@ -79,6 +79,18 @@
             },
             "enable_signal": {
                 "name": "External enable signal"
+            },
+            "antifreeze": {
+                "name": "Anti-freeze system"
+            },
+            "post_heater": {
+                "name": "Post-heater"
+            },
+            "gwc_regeneration": {
+                "name": "Ground heat exchanger regeneration"
+            },
+            "water_removal": {
+                "name": "Water removal procedure"
             }
         },
         "sensor": {
@@ -189,6 +201,55 @@
             },
             "exhaust_filter_date": {
                 "name": "Exhaust filter replacement date"
+            },
+            "heat_recovery_power": {
+                "name": "Heat recovery power"
+            },
+            "min_percentage": {
+                "name": "Minimum intensity"
+            },
+            "max_percentage": {
+                "name": "Maximum intensity"
+            },
+            "dac_supply": {
+                "name": "Supply fan control voltage"
+            },
+            "dac_exhaust": {
+                "name": "Exhaust fan control voltage"
+            },
+            "dac_heater": {
+                "name": "Heater control voltage"
+            },
+            "dac_cooler": {
+                "name": "Cooler control voltage"
+            },
+            "comfort": {
+                "name": "COMFORT mode",
+                "state": {
+                    "inactive": "Inactive",
+                    "heating": "Heating",
+                    "cooling": "Cooling"
+                }
+            },
+            "comfort_temperature": {
+                "name": "COMFORT temperature"
+            },
+            "gwc_mode": {
+                "name": "Ground heat exchanger mode",
+                "state": {
+                    "inactive": "Inactive",
+                    "winter": "Winter",
+                    "summer": "Summer"
+                }
+            },
+            "filter_type": {
+                "name": "Filter type",
+                "state": {
+                    "pressure_switch": "Pressure switch",
+                    "flat": "Flat filters",
+                    "cleanpad": "CleanPad",
+                    "cleanpad_pure": "CleanPad Pure"
+                }
             },
             "pm_outdoor_pm25": {
                 "name": "Outdoor PM2.5"

@@ -14,9 +14,20 @@ _LOGGER = logging.getLogger(__name__)
 
 # Both units accept at most 16 registers per request.
 MAX_REGISTERS_PER_READ = 16
+# The AirPack4 answers "illegal address" to a read that crosses 8191/8192 (firmware 4.85.16).
+BLOCK_STARTS = frozenset({8192})
 
 NO_SENSOR = 0x8000
 NO_AIRFLOW = 0xFFFF
+# Air at about 20 °C: 1.2 kg/m³ x 1.005 kJ/(kg·K) / 3600 s/h, in kW per (m³/h · K).
+AIR_HEAT_CAPACITY = 0.000335
+# DAC outputs 0-4095 drive the fans and the heater and cooler valves at 0-10 V.
+DAC_VOLTS_PER_STEP = 10 / 4095
+
+# Air at about 20 °C: 1.2 kg/m³ x 1.005 kJ/(kg·K) / 3600 s/h, in kW per (m³/h · K).
+AIR_HEAT_CAPACITY = 0.000335
+# DAC outputs: 0-4095 = 0-10 V.
+DAC_VOLTS_PER_STEP = 10 / 4095
 
 
 class Model(StrEnum):
@@ -85,6 +96,31 @@ class AirPackAntifreeze(IntEnum):
     FPX2 = 2
 
 
+class AirPackComfort(IntEnum):
+    """COMFORT mode status (holding 4305)."""
+
+    INACTIVE = 0
+    HEATING = 1
+    COOLING = 2
+
+
+class AirPackGwc(IntEnum):
+    """Ground heat exchanger status (holding 4263)."""
+
+    INACTIVE = 0
+    WINTER = 1
+    SUMMER = 2
+
+
+class AirPackFilterType(IntEnum):
+    """Filter type (holding 8191, read)."""
+
+    PRESSURE_SWITCH = 1
+    FLAT = 2
+    CLEANPAD = 3
+    CLEANPAD_PURE = 4
+
+
 class ParticleMode(IntEnum):
     """Particle+ operating mode (holding 17)."""
 
@@ -108,6 +144,8 @@ class ParticleRegulation(IntEnum):
 
 # AirPack4 alarm registers: address = 8192 + number, one register per alarm (0/1).
 # E196, E197 and E198 share address 8390 in the manual, so that register is reported as one code.
+# E250 and E252 are not in the 08.2022 table; other AirPack integrations read them and firmware
+# 4.85.16 answers both.
 AIRPACK_ERROR_CODES: dict[int, str] = {
     8192 + n: f"S{n}"
     for n in (2, 6, 7, 8, 9, 10, 13, 14, 15, 16, 17, 19, 20, 22, 23, 24, 25, 26)
@@ -119,7 +157,7 @@ AIRPACK_WARNING_CODES: dict[int, str] = {
     **{8192 + n: f"F{n}" for n in (142, 143, 146, 147)},
     **{8192 + n: f"E{n}" for n in (144, 145, 148, 149, 150, 151, 152, 156, 157)},
     8390: "E196-E198",
-    **{8192 + n: f"E{n}" for n in (200, 201, 202, 203, 249, 251)},
+    **{8192 + n: f"E{n}" for n in (200, 201, 202, 203, 249, 250, 251, 252)},
 }
 
 # Particle+ alarm bitmaps: holding 96 (bits 0-15) and 98 (bits 0-2).
@@ -225,7 +263,12 @@ def _runs(addresses: Iterable[int]) -> list[tuple[int, int]]:
     """Group addresses into contiguous (start, count) reads of at most 16 registers."""
     runs: list[tuple[int, int]] = []
     for address in sorted(addresses):
-        if runs and address == sum(runs[-1]) and runs[-1][1] < MAX_REGISTERS_PER_READ:
+        if (
+            runs
+            and address == sum(runs[-1])
+            and runs[-1][1] < MAX_REGISTERS_PER_READ
+            and address not in BLOCK_STARTS
+        ):
             runs[-1] = (runs[-1][0], runs[-1][1] + 1)
         else:
             runs.append((address, 1))
@@ -278,32 +321,66 @@ class AirPackStatus:
     work_permit: bool
     gwc_relay: bool
     hood_output: bool
+    min_percentage: int
+    max_percentage: int
+    water_removal_active: bool
+    antifreeze_active: bool
+    gwc_mode: AirPackGwc | None
+    gwc_regeneration: bool
+    comfort: AirPackComfort | None
+    comfort_temperature: float
+    post_heater: bool
+    filter_type: AirPackFilterType | None
+    dac_supply: float
+    dac_exhaust: float
+    dac_heater: float
+    dac_cooler: float
     has_warning: bool
     has_error: bool
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
     @property
+    def _exchanger_inlet_temperature(self) -> float | None:
+        # The exchanger inlet is the air after the FPX pre-heater when that sensor exists.
+        if self.fpx_temperature is not None:
+            return self.fpx_temperature
+        return self.outside_temperature
+
+    @property
+    def _bypass_open(self) -> bool:
+        return self.bypass not in (None, AirPackBypass.INACTIVE)
+
+    @property
     def heat_recovery_efficiency(self) -> float | None:
         """Return the supply-side temperature efficiency of the heat exchanger in %."""
-        # The exchanger inlet is the air after the FPX pre-heater when that sensor exists.
-        outside = (
-            self.fpx_temperature
-            if self.fpx_temperature is not None
-            else self.outside_temperature
-        )
+        inlet = self._exchanger_inlet_temperature
         supply = self.supply_temperature
         exhaust = self.exhaust_temperature
-        if outside is None or supply is None or exhaust is None:
+        if inlet is None or supply is None or exhaust is None:
             return None
-        if abs(exhaust - outside) < 1 or self.bypass not in (
-            None,
-            AirPackBypass.INACTIVE,
-        ):
+        if abs(exhaust - inlet) < 1 or self._bypass_open:
             return None
         return round(
-            max(0.0, min(100.0, (supply - outside) / (exhaust - outside) * 100)), 1
+            max(0.0, min(100.0, (supply - inlet) / (exhaust - inlet) * 100)), 1
         )
+
+    @property
+    def heat_recovery_power(self) -> float | None:
+        """Return the heat moved into the supply air by the exchanger in kW.
+
+        Negative in summer, when the exchanger cools the supply air.
+        """
+        inlet = self._exchanger_inlet_temperature
+        supply = self.supply_temperature
+        flow = (
+            self.supply_air_flow
+            if self.supply_air_flow is not None
+            else self.supply_flowrate
+        )
+        if inlet is None or supply is None or not flow or self._bypass_open:
+            return None
+        return round(AIR_HEAT_CAPACITY * flow * (supply - inlet), 3)
 
 
 @dataclass
@@ -442,11 +519,13 @@ class AirPack(ThesslaGreenClient):
 
     async def _get_status(self) -> AirPackStatus:
         temperatures = await self._read("input", 16, 7)
-        flows = await self._read("input", 271, 5)
+        flows = await self._read("input", 271, 7)
+        water_removal = await self._read("input", 298, 1)
         coils = await self._read_coils(9, 7)
         holding = await self._read_holding_map(
-            (256, 257, 4198, 4208, 4209, 4210, 4211, 4224, 4330, 4384, 4387)
-            + (4482, 4483, 4660, 4662, 8192, 8193)
+            (256, 257, 1280, 1281, 1282, 1283, 4192, 4198, 4208, 4209, 4210, 4211)
+            + (4224, 4263, 4271, 4305, 4330, 4384, 4387, 4482, 4483, 4660, 4662)
+            + (4704, 8190, 8191, 8192, 8193)
         )
         has_warning = bool(holding[8192])
         has_error = bool(holding[8193])
@@ -489,6 +568,20 @@ class AirPack(ThesslaGreenClient):
             work_permit=coils[4],
             gwc_relay=coils[5],
             hood_output=coils[6],
+            min_percentage=flows[5],
+            max_percentage=flows[6],
+            water_removal_active=bool(water_removal[0]),
+            antifreeze_active=bool(holding[4192]),
+            gwc_mode=_enum(AirPackGwc, holding[4263]),
+            gwc_regeneration=bool(holding[4271]),
+            comfort=_enum(AirPackComfort, holding[4305]),
+            comfort_temperature=holding[8190] / 2,
+            post_heater=bool(holding[4704]),
+            filter_type=_enum(AirPackFilterType, holding[8191]),
+            dac_supply=round(holding[1280] * DAC_VOLTS_PER_STEP, 2),
+            dac_exhaust=round(holding[1281] * DAC_VOLTS_PER_STEP, 2),
+            dac_heater=round(holding[1282] * DAC_VOLTS_PER_STEP, 2),
+            dac_cooler=round(holding[1283] * DAC_VOLTS_PER_STEP, 2),
             has_warning=has_warning,
             has_error=has_error,
             warnings=warnings,

@@ -16,6 +16,8 @@ from homeassistant.const import (
     CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
     PERCENTAGE,
     EntityCategory,
+    UnitOfElectricPotential,
+    UnitOfPower,
     UnitOfPressure,
     UnitOfTemperature,
     UnitOfVolumeFlowRate,
@@ -28,6 +30,9 @@ from .api import (
     PARTICLE_MESSAGES,
     AirPackAntifreeze,
     AirPackBypass,
+    AirPackComfort,
+    AirPackFilterType,
+    AirPackGwc,
     AirPackMode,
     AirPackSeason,
     AirPackSpecialMode,
@@ -214,6 +219,62 @@ AIRPACK_SENSORS: tuple[ThesslaGreenSensorDescription, ...] = (
         device_class=SensorDeviceClass.DATE,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: data.exhaust_filter_date,
+    ),
+    ThesslaGreenSensorDescription(
+        key="heat_recovery_power",
+        translation_key="heat_recovery_power",
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        suggested_display_precision=2,
+        value_fn=lambda data: data.heat_recovery_power,
+    ),
+    *(
+        ThesslaGreenSensorDescription(
+            **_percentage(
+                f"{name}_percentage",
+                entity_category=EntityCategory.DIAGNOSTIC,
+                entity_registry_enabled_default=False,
+            ),
+            value_fn=lambda data, name=name: getattr(data, f"{name}_percentage"),
+        )
+        for name in ("min", "max")
+    ),
+    *(
+        ThesslaGreenSensorDescription(
+            key=f"dac_{name}",
+            translation_key=f"dac_{name}",
+            device_class=SensorDeviceClass.VOLTAGE,
+            state_class=SensorStateClass.MEASUREMENT,
+            native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            entity_registry_enabled_default=False,
+            value_fn=lambda data, name=name: getattr(data, f"dac_{name}"),
+        )
+        for name in ("supply", "exhaust", "heater", "cooler")
+    ),
+    _enum_sensor(
+        "comfort",
+        AirPackComfort,
+        lambda data: data.comfort,
+        entity_registry_enabled_default=False,
+    ),
+    ThesslaGreenSensorDescription(
+        **_temperature("comfort_temperature", enabled=False),
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda data: data.comfort_temperature,
+    ),
+    _enum_sensor(
+        "gwc_mode",
+        AirPackGwc,
+        lambda data: data.gwc_mode,
+        entity_registry_enabled_default=False,
+    ),
+    _enum_sensor(
+        "filter_type",
+        AirPackFilterType,
+        lambda data: data.filter_type,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
 )
 
