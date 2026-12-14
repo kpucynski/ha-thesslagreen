@@ -209,8 +209,8 @@ async def test_particle_status(particle: Particle) -> None:
     assert status.is_on
     assert status.mode is ParticleMode.AUTO
     assert status.pm_kind is PmKind.PM25
-    assert status.pm_outdoor == 6
-    assert status.pm_indoor == 7
+    assert status.pm_outdoor == 7
+    assert status.pm_indoor == 6
     assert status.hepa_pressure_drop == -10
     assert status.fan == 1
     assert status.message == "replace_prefilter"

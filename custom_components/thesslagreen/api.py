@@ -620,8 +620,9 @@ class Particle(ThesslaGreenClient):
             hepa_pressure_drop=decode_signed(holding[36]),
             filtration_blocked=bool(holding[41]),
             pm_kind=_enum(PmKind, holding[48]),
-            pm_outdoor=holding[50],
-            pm_indoor=holding[51],
+            # 50 is PmSensor OUT, after the filters (air to the rooms); 51 is PmSensor IN, the incoming air.
+            pm_outdoor=holding[51],
+            pm_indoor=holding[50],
             regulation=regulation,
             pm_setpoint=holding[56]
             if regulation is ParticleRegulation.RELATIVE
